@@ -1,21 +1,44 @@
 name: Update lottery data
+
 on:
   workflow_dispatch:
   schedule:
     - cron: '30 13 * * *'
+    - cron: '30 15 * * *'
+
 permissions:
   contents: write
+
+concurrency:
+  group: lottery-data-update
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python update.py
-      - run: |
+
+      - name: Update lottery database
+        run: python update.py
+
+      - name: Validate JSON
+        run: python -m json.tool data.json > /dev/null
+
+      - name: Save database
+        run: |
           git config user.name lottery-bot
           git config user.email lottery-bot@users.noreply.github.com
           git add data.json
-          git diff --cached --quiet || (git commit -m 'Update draw data' && git push)
+          if ! git diff --cached --quiet; then
+            git commit -m "Update lottery database"
+            git push origin main
+          fi
