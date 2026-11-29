@@ -6,6 +6,7 @@ on:
     branches: [main]
   workflow_run:
     workflows: ["Update lottery data"]
+    branches: [main]
     types: [completed]
 
 permissions:
