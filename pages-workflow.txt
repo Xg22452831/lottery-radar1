@@ -1,4 +1,4 @@
-name: Deploy Pages
+name: .github/workflows/pages.yml
 on:
   push:
     branches: [main]
