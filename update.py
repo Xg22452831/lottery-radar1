@@ -1,7 +1,7 @@
-import json,datetime,urllib.request,urllib.parse,time,pathlib
-p=pathlib.Path('data.json'); db=json.loads(p.read_text()) if p.exists() else {}; today=datetime.date.today(); cfg={'539':('Daily539Result','daily539Res',39,5),'649':('Lotto649Result','lotto649Res',49,6),'638':('SuperLotto638Result','superLotto638Res',38,6)}
+import os,json,datetime,urllib.request,urllib.parse,time,pathlib
+p=pathlib.Path('data.json'); db=json.loads(p.read_text()) if p.exists() else {}; today=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).date(); cfg={'539':('Daily539Result','daily539Res',39,5),'649':('Lotto649Result','lotto649Res',49,6),'638':('SuperLotto638Result','superLotto638Res',38,6)}
 for g,(endpoint,key,n,k) in cfg.items():
-    old={r['id']:r for r in db.get(g,[])}; months=2 if old else 12
+    old={r['id']:r for r in db.get(g,[])}; months=int(os.getenv("BACKFILL_MONTHS","0")) or (2 if old else 12)
     for offset in range(months):
         y,m=divmod(today.year*12+today.month-1-offset,12); month=f'{y}-{m+1:02d}'
         for page in range(1,11):
@@ -17,4 +17,5 @@ for g,(endpoint,key,n,k) in cfg.items():
             time.sleep(.4)
     if not old:raise ValueError('No records for '+g)
     db[g]=sorted(old.values(),key=lambda r:r['id'])
-p.write_text(json.dumps(db,ensure_ascii=False),encoding='utf-8')
+db['_meta']={'updated_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'source':'Taiwan Lottery API'}
+tmp=p.with_suffix('.tmp');tmp.write_text(json.dumps(db,ensure_ascii=False),encoding='utf-8');tmp.replace(p)
